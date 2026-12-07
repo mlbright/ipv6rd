@@ -273,9 +273,44 @@ To restart after a config change:
 launchctl kickstart -k gui/$(id -u)/com.ipv6rd.ipv6rd
 ```
 
-`make uninstall-launchd` unloads the agent and removes the plist, wrapper, and
-binary, leaving `~/.config/ipv6rd/ipv6rd.toml` and `~/.config/ipv6rd/ipv6rd.env` in
-place.
+### Stop, disable, or remove the agent
+
+Killing the process is not enough: the plist sets `KeepAlive`, so launchd starts
+it again within 5 minutes. Pick one of these instead.
+
+**Stop until next login.** Unloads the agent; the plist stays in
+`~/Library/LaunchAgents`, so it loads again at your next login:
+
+```sh
+launchctl bootout gui/$(id -u)/com.ipv6rd.ipv6rd
+```
+
+**Disable until re-enabled.** `disable` keeps launchd from loading the agent, across
+logins and reboots; `bootout` stops the running copy:
+
+```sh
+launchctl disable gui/$(id -u)/com.ipv6rd.ipv6rd
+launchctl bootout gui/$(id -u)/com.ipv6rd.ipv6rd
+```
+
+To turn it back on:
+
+```sh
+launchctl enable gui/$(id -u)/com.ipv6rd.ipv6rd
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ipv6rd.ipv6rd.plist
+```
+
+**Remove completely.** `make uninstall-launchd` unloads the agent and removes the
+plist, wrapper, and binary, leaving `~/.config/ipv6rd/ipv6rd.toml` and
+`~/.config/ipv6rd/ipv6rd.env` in place. The env file holds your 1Password
+service-account token; delete it yourself if you are not reinstalling.
+
+To confirm the agent is stopped:
+
+```sh
+launchctl print gui/$(id -u)/com.ipv6rd.ipv6rd   # "Could not find service" when unloaded
+launchctl print-disabled gui/$(id -u) | grep ipv6rd   # "=> disabled" (or "=> true") once disabled
+```
 
 ## Upgrading from the Go version
 
